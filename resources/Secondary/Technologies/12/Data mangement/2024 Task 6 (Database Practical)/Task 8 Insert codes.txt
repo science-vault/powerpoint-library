@@ -1,0 +1,43 @@
+#Insert statement
+import sqlite3
+ 
+mydb = #6. Add codes to name the database
+db = sqlite3.connect(mydb)
+cursor = db.cursor()
+ 
+print("Start inserting data into Author table")
+#7. Insert values for Author Table
+
+print("Start inserting data into Book table")
+#8. Insert values for Book Table
+
+print("Start inserting data into Author_Book table")
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("001", "A001")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("002", "A002")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("002", "A003")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("001", "A004")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("003", "A005")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("004", "A006")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("003", "A010")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("005", "A007")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("003", "A008")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("003", "A009")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("002", "A010")''')
+cursor.execute('''INSERT INTO Author_Book (AuthorID, BookID)
+    VALUES ("004", "A004")''')
+
+
+db.commit()
+db.close()
+

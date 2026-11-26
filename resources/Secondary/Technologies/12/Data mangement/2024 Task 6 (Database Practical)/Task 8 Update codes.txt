@@ -1,0 +1,13 @@
+import sqlite3
+
+mydb = 'Task 8.db' 
+db = sqlite3.connect(mydb) 
+cursor = db.cursor()
+
+print("Updating Author table")
+#9. Update query
+
+print("Finished updating Author table")
+
+db.commit()
+db.close()

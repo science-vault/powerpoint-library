@@ -1,0 +1,27 @@
+import sqlite3 
+
+
+mydb =  #1. Add codes to name the database
+db = sqlite3.connect(mydb) 
+cursor = db.cursor() 
+
+print('Drop tables if they exist')
+cursor.execute("DROP TABLE IF EXISTS Author")
+#2. Add code for DROP Statement for Book table
+#3. Add code for DROP Statement for Author_Book table
+
+print("Create Author table")
+cursor.execute('''CREATE TABLE Author
+                    (AuthorID TEXT(3) PRIMARY KEY,
+                    AuthorSurname TEXT(20) NOT NULL,
+                    AuthorFirstname TEXT(20) NOT NULL,
+                    AuthorGender TEXT(1))''')
+
+print("Create Book table")
+#4. Create Book table
+
+print("Create Author_Book table")
+#5. Create Author_Booktable
+
+db.commit
+db.close

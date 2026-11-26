@@ -1,0 +1,13 @@
+import sqlite3
+
+mydb = 'Task 8.db'
+db = sqlite3.connect(mydb) 
+cursor = db.cursor()
+
+print("Delete record from Author_Book")
+#10. delete query
+
+print("Record deleted")
+
+db.commit()
+db.close()
