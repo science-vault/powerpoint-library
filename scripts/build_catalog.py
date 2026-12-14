@@ -81,12 +81,35 @@ def ppt_info(path):
  except (OSError,ValueError,TypeError):pass
  return {}
 
+def presentation_title(title, path):
+ def clean(value):
+  value=re.sub(r'^\s*(?:\[(?:generated|draft)\]|\((?:generated|draft)\))\s*','',value,flags=re.I)
+  value=re.sub(r'\.(?:pptx?|pdf)$','',value,flags=re.I)
+  value=re.sub(r'\s+-\s+(?=[a-f0-9]{7,10}$)(?=[a-f0-9]*[a-f])(?=[a-f0-9]*[0-9])[a-f0-9]+$','',value,flags=re.I)
+  value=re.sub(r'(?<=[- _])\d{12,14}[- _]*$','',value)
+  return ' '.join(value.replace('_',' ').split()).strip(' -–—!')
+ heading=clean(title)
+ source_labels={
+  '095 cometsasteroidsmeteorswilson2013withfoldable':'Comets, Asteroids and Meteors',
+  '098 ppt inner planets':'The Inner Planets',
+  '099 ppt outer planets':'The Outer Planets',
+ }
+ heading=source_labels.get(heading.casefold(),heading)
+ if heading:
+  heading=heading[0].upper()+heading[1:]
+ if not heading or re.fullmatch(r'(?:slide deck|slide ?\d+|powerpoint|presentation|lesson ?\d*|untitled|welcome|template|intro(?:duction)?)',heading,re.I):
+  fallback=clean(path.stem)
+  if fallback and not re.fullmatch(r'(?:[a-z]{0,5}\d+|[a-f0-9]{8,})',fallback,re.I):
+   heading=fallback
+ return heading or 'Presentation'
+
 def build(root,kind,repo):
  root=Path(root);resources=root/'resources';site=root/'site';site.mkdir(exist_ok=True);assets=site/'assets';assets.mkdir(exist_ok=True)
  ext={'.ppt','.pptx','.pdf'} if kind=='powerpoint' else {'.mp4','.webm','.ogv','.ogg'}
  skipped=[]
  files=sorted(p for p in resources.rglob('*') if p.is_file() and not any(part.startswith(('.', '~$')) for part in p.relative_to(resources).parts));rows=[];seen={};seen_urls={};sidecars=set()
  def finish(b,p,ident):
+  if kind=='powerpoint':b['title']=presentation_title(b.get('title',''),p)
   b.setdefault('author','');b.setdefault('description','');b.setdefault('years',[]);b['years']=sorted(set(b['years']))
   b.setdefault('subjectGroup','Science' if b['subject'].lower() in SCIENCE else 'Humanities' if b['subject'].lower() in HUMANITIES else b['subject'])
   b['sourcePath']=p.relative_to(root).as_posix()

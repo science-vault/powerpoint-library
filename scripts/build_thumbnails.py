@@ -49,7 +49,13 @@ def generate(row):
      if slide_list is not None:
       for slide in list(slide_list)[1:]:slide_list.remove(slide)
      for part in original.infolist():
-      output.writestr(part,ET.tostring(presentation,encoding='utf-8',xml_declaration=True) if part.filename=='ppt/presentation.xml' else original.read(part.filename))
+      try:
+       data=ET.tostring(presentation,encoding='utf-8',xml_declaration=True) if part.filename=='ppt/presentation.xml' else original.read(part.filename)
+      except zipfile.BadZipFile:
+       if part.filename.startswith('ppt/media/') and part.filename.lower().endswith(('.m4a','.mp3','.wav','.wma','.mp4')):
+        continue
+       raise
+      output.writestr(part,data)
    errors=[]
    for index,(extension,filter_name) in enumerate([('pdf','pdf:impress_pdf_Export:{"PageRange":{"type":"string","value":"1"}}'),('png','png:impress_png_Export')]):
     profile=work/('profile-'+str(index));user=profile/'user';user.mkdir(parents=True)
@@ -98,6 +104,15 @@ def build():
    override=OVERRIDES.get(row.get('fileSHA256'),{})
    if override.get('status')=='unavailable':row['thumbnailStatus']='unavailable'
    elif override:row['thumbnailMethod']=override.get('method','Supplied source preview')
+ if any(not row.get('thumbnail') for row in rows):
+  fallback='assets/preview-unavailable.svg'
+  (ROOT/'site'/fallback).write_text(
+   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">'
+   '<rect width="640" height="360" fill="#102236"/>'
+   '<text x="320" y="185" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#f4f7fa">Preview unavailable</text></svg>')
+  for row in rows:
+   if not row.get('thumbnail'):
+    row.update(thumbnail=fallback,thumbnailStatus='unavailable')
  catalog_path.write_text(json.dumps(catalog,ensure_ascii=False,separators=(',',':'))+'\n')
  report={'resources':len(rows),'withThumbnails':sum(bool(r.get('thumbnail')) for r in rows),'failedSources':failures,'withContentThumbnails':sum(bool(r.get('thumbnail')) and r.get('thumbnailStatus')!='unavailable' for r in rows),'unavailablePreviews':[r['sourcePath'] for r in rows if r.get('thumbnailStatus')=='unavailable']}
  (ROOT/'site/thumbnail-report.json').write_text(json.dumps(report,indent=2)+'\n')
