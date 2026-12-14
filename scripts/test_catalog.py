@@ -15,6 +15,21 @@ class CatalogueTests(unittest.TestCase):
    b={'title':'Lesson','url':'https://example.com/test.mp4','subject':'Physics','years':[12]}
    for n in ['one','two']:(r/'resources'/f'{n}.json').write_text(json.dumps(b))
    result=build(r,'video','owner/video-library')['resources'];self.assertEqual(len(result),1);self.assertEqual(len(result[0]['alternateSourcePaths']),1);self.assertEqual(result[0]['subjectGroup'],'Science')
+ def test_powerpoint_duplicates_merge_without_removing_distinct_editions(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=Path(d);first=r/'resources/Secondary/Physics/Year 10';second=first.parent/'Year 11'
+   for folder in (first,second):folder.mkdir(parents=True)
+   (first/'Motion.pdf').write_bytes(b'%PDF-example')
+   (second/'Motion copy.pdf').write_bytes(b'%PDF-example')
+   (second/'Motion.pdf').write_bytes(b'%PDF-revised')
+   link={'title':'Motion link','subject':'Physics','years':[12],'url':'https://example.com/motion'}
+   for name in ('first','second'):(first/(name+'.json')).write_text(json.dumps(link))
+   (first/'alias.json').write_text(json.dumps({**link,'url':'https://raw.githubusercontent.com/owner/powerpoint-library/main/resources/Secondary/Physics/Year%2011/Motion%20copy.pdf'}))
+   rows=build(r,'powerpoint','owner/powerpoint-library')['resources']
+   self.assertEqual(len(rows),3)
+   file_rows=[row for row in rows if row.get('fileSHA256')]
+   self.assertEqual({tuple(row['years']) for row in file_rows},{(10,11,12),(11,)})
+   self.assertEqual(sum(len(row.get('alternateSourcePaths',[])) for row in rows),3)
  def test_pptx_metadata_and_sidecar(self):
   with tempfile.TemporaryDirectory() as d:
    r=Path(d);p=r/'resources/Secondary/Physics/Year 12/Forces';p.mkdir(parents=True);f=p/'forces.pptx'
