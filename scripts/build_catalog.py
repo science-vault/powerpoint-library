@@ -108,7 +108,7 @@ def build(root,kind,repo):
  ext={'.ppt','.pptx','.pdf'} if kind=='powerpoint' else {'.mp4','.webm','.ogv','.ogg'}
  skipped=[]
  files=sorted(p for p in resources.rglob('*') if p.is_file() and not any(part.startswith(('.', '~$')) for part in p.relative_to(resources).parts));rows=[];seen={};seen_urls={};sidecars=set()
- def finish(b,p,ident):
+ def finish(b,p,ident,content_key=None):
   if kind=='powerpoint':b['title']=presentation_title(b.get('title',''),p)
   b.setdefault('author','');b.setdefault('description','');b.setdefault('years',[]);b['years']=sorted(set(b['years']))
   b.setdefault('subjectGroup','Science' if b['subject'].lower() in SCIENCE else 'Humanities' if b['subject'].lower() in HUMANITIES else b['subject'])
@@ -117,13 +117,18 @@ def build(root,kind,repo):
    try:added=subprocess.check_output(['git','log','--diff-filter=A','--format=%aI','--',b['sourcePath']],cwd=root,stderr=subprocess.DEVNULL,text=True).strip().splitlines();b['added']=added[-1][:10] if added else date.today().isoformat()
    except (subprocess.CalledProcessError,FileNotFoundError):b['added']=date.today().isoformat()
   b['id']=kind+'-'+hashlib.sha256(ident.encode()).hexdigest()[:16];validate(b)
-  if kind=='powerpoint':
-   # Keep separate copies visible for each uploaded folder.
-   rows.append(b)
+  key=content_key or ident
+  old=seen.get(key) or seen_urls.get(b['url'])
+  if old:
+   old.setdefault('alternateSourcePaths',[]).append(b['sourcePath'])
+   if kind=='powerpoint':
+    old['years']=sorted(set(old['years']+b['years']))
+    old['added']=min(old['added'],b['added'])
+    for field in ('previewUrl','thumbnail','author','description'):
+     if not old.get(field) and b.get(field):old[field]=b[field]
   else:
-   old=seen.get(ident) or seen_urls.get(b['url'])
-   if old:old.setdefault('alternateSourcePaths',[]).append(b['sourcePath'])
-   else:seen[ident]=b;seen_urls[b['url']]=b;rows.append(b)
+   old=b;rows.append(b)
+  seen[key]=old;seen_urls[b['url']]=old
  for p in files:
   if p.suffix.lower() not in ext:continue
   if p.suffix.lower()=='.pdf' and any(x.exists() for x in [p.with_suffix('.pptx'),p.with_suffix('.ppt')]):continue
@@ -151,7 +156,7 @@ def build(root,kind,repo):
    target='assets/'+sha[:20]+'.pdf';shutil.copyfile(p,site/target);b['previewUrl']='https://'+repo.split('/')[0]+'.github.io/'+repo.split('/')[1]+'/'+target
   if thumb and not b.get('thumbnail'):
    target='assets/'+sha[:20]+thumb[1];(site/target).write_bytes(thumb[0]);b['thumbnail']=target
-  finish(b,p,'file:'+rel.as_posix())
+  finish(b,p,'file:'+rel.as_posix(),'sha256:'+sha if kind=='powerpoint' else None)
  for p in files:
   if p.suffix.lower()!='.json' or p in sidecars:continue
   b=json.loads(p.read_text())
