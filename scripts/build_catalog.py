@@ -67,7 +67,8 @@ def pptx_info(path):
      data=z.read(f)
      if len(data)<5_000_000 and (data.startswith(b'\xff\xd8\xff') or data.startswith(b'\x89PNG\r\n\x1a\n')):thumb=(data,'.png' if data.startswith(b'\x89PNG') else '.jpg')
      break
- except (zipfile.BadZipFile,ET.ParseError,KeyError):pass
+ except (OSError,zipfile.BadZipFile,ET.ParseError,KeyError):
+  return {},None
  return result,thumb
 
 def ppt_info(path):
